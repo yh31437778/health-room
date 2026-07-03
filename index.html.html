@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>건강튼튼실 이용현황판</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#EEF3F1;
+    --surface:#FFFFFF;
+    --surface-2:#F4F8F6;
+    --primary:#124F4A;
+    --primary-dark:#0B3835;
+    --primary-soft:#E3EEEC;
+    --accent:#E3A73B;
+    --success:#3F9142;
+    --success-soft:#E5F3E4;
+    --danger:#C1443C;
+    --danger-soft:#FBE9E7;
+    --amber-soft:#FBF1DD;
+    --text:#173330;
+    --muted:#5C716D;
+    --border:#DAE6E2;
+    --radius:16px;
+    --font-kr: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    --font-num: 'Space Grotesk', var(--font-kr);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--font-kr);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;}
+  #app{max-width:1100px;margin:0 auto;padding:20px 16px 60px;}
+  .header{display:flex;align-items:center;justify-content:space-between;background:var(--primary);color:#fff;border-radius:var(--radius);padding:20px 26px;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+  .header-title{display:flex;align-items:center;gap:14px;}
+  .header-badge{width:46px;height:46px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:22px;}
+  .header-title h1{font-size:22px;margin:0;letter-spacing:-0.3px;}
+  .header-title p{margin:2px 0 0;font-size:13px;color:#CFE3DF;}
+  .header-right{display:flex;align-items:center;gap:10px;}
+  .header-clock{font-family:var(--font-num);font-size:26px;font-variant-numeric: tabular-nums;letter-spacing:1px;background:rgba(255,255,255,0.08);padding:8px 16px;border-radius:10px;}
+  .conn-badge{font-size:12px;padding:6px 12px;border-radius:999px;font-weight:700;}
+  .conn-badge.online{background:rgba(63,145,66,0.25);color:#D8F0D9;}
+  .conn-badge.offline{background:rgba(193,68,60,0.3);color:#FBE1DE;}
+  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+  .tab-btn{flex:1 1 auto;min-width:120px;padding:14px 10px;border:2px solid var(--border);background:var(--surface);border-radius:12px;font-size:16px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center;transition:all .15s ease;}
+  .tab-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;margin-bottom:16px;}
+  .card h2{margin:0 0 14px;font-size:18px;}
+  .hint{color:var(--muted);font-size:13px;margin:4px 0 0;}
+  .device-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+  .device-card{border:1px solid var(--border);border-radius:14px;padding:16px;background:var(--surface-2);position:relative;}
+  .device-card.selectable{cursor:pointer;transition:transform .1s ease, box-shadow .1s ease;}
+  .device-card.selectable:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(18,79,74,0.12);}
+  .device-card.disabled{opacity:0.6;cursor:not-allowed;}
+  .device-top{display:flex;align-items:center;justify-content:space-between;}
+  .device-icon{font-size:28px;}
+  .status-dot{width:11px;height:11px;border-radius:50%;display:inline-block;margin-right:6px;}
+  .status-dot.green{background:var(--success);box-shadow:0 0 0 4px var(--success-soft);}
+  .status-dot.red{background:var(--danger);box-shadow:0 0 0 4px var(--danger-soft);animation:pulse 1.4s infinite;}
+  .status-dot.amber{background:var(--accent);box-shadow:0 0 0 4px var(--amber-soft);}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(193,68,60,0.4);}70%{box-shadow:0 0 0 8px rgba(193,68,60,0);}100%{box-shadow:0 0 0 0 rgba(193,68,60,0);}}
+  .device-name{font-size:17px;font-weight:700;margin-top:10px;}
+  .device-status{font-size:13px;color:var(--muted);margin-top:4px;}
+  .device-timer{font-family:var(--font-num);font-size:19px;font-variant-numeric: tabular-nums;color:var(--primary);margin-top:6px;}
+  .device-timer.warn{color:var(--danger);}
+  label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:6px;}
+  input, select{width:100%;padding:12px 14px;font-size:16px;border:2px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-family:var(--font-kr);}
+  input:focus, select:focus{outline:none;border-color:var(--primary);}
+  .row{display:flex;gap:12px;flex-wrap:wrap;}
+  .row > div{flex:1 1 180px;}
+  .btn{display:inline-block;padding:13px 22px;border-radius:10px;border:none;font-size:16px;font-weight:700;cursor:pointer;transition:opacity .15s ease;}
+  .btn:active{opacity:0.8;}
+  .btn-primary{background:var(--primary);color:#fff;}
+  .btn-accent{background:var(--accent);color:#3A2A00;}
+  .btn-danger{background:var(--danger);color:#fff;}
+  .btn-outline{background:#fff;border:2px solid var(--primary);color:var(--primary);}
+  .btn:disabled{background:var(--border);color:var(--muted);cursor:not-allowed;}
+  .member-box{display:flex;align-items:center;gap:14px;background:var(--primary-soft);border-radius:12px;padding:14px 18px;margin:12px 0;}
+  .member-avatar{width:44px;height:44px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;}
+  .member-no{font-family:var(--font-num);color:var(--muted);font-size:13px;}
+  .member-name{font-size:18px;font-weight:700;}
+  .msg{padding:12px 16px;border-radius:10px;font-size:14px;margin:10px 0;}
+  .msg.error{background:var(--danger-soft);color:var(--danger);}
+  .msg.success{background:var(--success-soft);color:var(--success);}
+  .msg.info{background:var(--amber-soft);color:#7A5A0F;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th,td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;}
+  th{color:var(--muted);font-weight:700;font-size:13px;}
+  td.num{font-family:var(--font-num);}
+  .table-wrap{max-height:320px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px;}
+  .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:700px){.admin-grid{grid-template-columns:1fr;} .header{flex-direction:column;align-items:flex-start;} }
+  .file-drop{border:2px dashed var(--border);border-radius:12px;padding:22px;text-align:center;color:var(--muted);background:var(--surface-2);}
+  .file-drop input{display:none;}
+  .file-drop label.filebtn{display:inline-block;margin-top:8px;padding:10px 18px;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;cursor:pointer;font-size:14px;}
+  .lock-wrap{display:flex;justify-content:center;padding:30px 10px;}
+  .setup-banner{background:var(--danger-soft);color:var(--danger);border-radius:12px;padding:16px 20px;margin-bottom:16px;font-size:14px;line-height:1.6;}
+  .setup-banner code{background:#fff;padding:2px 6px;border-radius:6px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="header">
+    <div class="header-title">
+      <div class="header-badge">🌿</div>
+      <div>
+        <h1>연희노인복지관 · 건강튼튼실</h1>
+        <p>회원 이용 · 예약 · 기록 관리</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="conn-badge offline" id="conn-badge">연결 확인중...</span>
+      <div class="header-clock" id="clock">--:--:--</div>
+    </div>
+  </div>
+
+  <div id="setup-banner-wrap"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="board">기기 현황판</button>
+    <button class="tab-btn" data-tab="use">바로 이용</button>
+    <button class="tab-btn" data-tab="reserve">예약하기</button>
+    <button class="tab-btn" data-tab="admin">관리자</button>
+  </div>
+
+  <div class="panel active" id="panel-board">
+    <div class="card">
+      <h2>실시간 기기 현황</h2>
+      <p class="hint">1회 이용 시간은 20분입니다. 시간이 지나면 자동으로 이용이 종료됩니다.</p>
+      <div class="device-grid" id="board-grid"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-use">
+    <div class="card">
+      <h2>회원 확인</h2>
+      <div class="row">
+        <div><label>회원번호</label><input id="use-no" placeholder="회원번호를 입력하세요" inputmode="numeric"></div>
+        <div style="flex:0 0 auto;align-self:flex-end;"><button class="btn btn-primary" id="use-check-btn">조회</button></div>
+      </div>
+      <div id="use-msg"></div>
+      <div id="use-member" style="display:none;"></div>
+    </div>
+    <div class="card" id="use-device-card" style="display:none;">
+      <h2>기기 선택</h2>
+      <p class="hint">사용 가능한 기기를 선택하면 바로 이용이 시작됩니다. (1회 20분)</p>
+      <div class="device-grid" id="use-grid"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-reserve">
+    <div class="card">
+      <h2>회원 확인</h2>
+      <div class="row">
+        <div><label>회원번호</label><input id="res-no" placeholder="회원번호를 입력하세요" inputmode="numeric"></div>
+        <div style="flex:0 0 auto;align-self:flex-end;"><button class="btn btn-primary" id="res-check-btn">조회</button></div>
+      </div>
+      <div id="res-msg"></div>
+      <div id="res-member" style="display:none;"></div>
+    </div>
+
+    <div class="card" id="res-form-card" style="display:none;">
+      <h2>예약 정보 입력</h2>
+      <div class="row">
+        <div><label>기기 선택</label><select id="res-device"></select></div>
+        <div><label>예약 날짜</label><input type="date" id="res-date"></div>
+        <div><label>예약 시간</label><input type="time" id="res-time"></div>
+        <div style="flex:0 0 auto;align-self:flex-end;"><button class="btn btn-accent" id="res-submit-btn">예약하기</button></div>
+      </div>
+      <div id="res-form-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>예약 현황 (오늘 이후)</h2>
+      <p class="hint">예약 시간이 되면 "사용 시작" 버튼을 눌러 바로 이용으로 전환할 수 있습니다.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>날짜</th><th>시간</th><th>기기</th><th>회원번호</th><th>이름</th><th></th></tr></thead>
+          <tbody id="res-table-body"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="res-empty" style="display:none;">등록된 예약이 없습니다.</div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-admin">
+    <div class="lock-wrap" id="admin-lock">
+      <div class="card" style="max-width:380px;width:100%;text-align:center;">
+        <h2>관리자 인증</h2>
+        <p class="hint">관리자 비밀번호를 입력해주세요.</p>
+        <input type="password" id="admin-pw-input" placeholder="비밀번호" style="text-align:center;letter-spacing:6px;margin-top:10px;">
+        <button class="btn btn-primary" style="width:100%;margin-top:12px;" id="admin-pw-btn">확인</button>
+        <div id="admin-pw-msg"></div>
+      </div>
+    </div>
+
+    <div id="admin-content" style="display:none;">
+      <div class="card">
+        <h2>기기 관리</h2>
+        <p class="hint">건강튼튼실에서 이용 가능한 기기 목록입니다. 새 기기를 추가하거나 삭제할 수 있습니다.</p>
+        <div class="row" style="align-items:flex-end;">
+          <div style="flex:0 0 90px;"><label>아이콘</label><input id="device-icon-input" placeholder="🔧" maxlength="2"></div>
+          <div><label>기기 이름</label><input id="device-name-input" placeholder="예: 발마사지기"></div>
+          <div style="flex:0 0 auto;"><button class="btn btn-accent" id="device-add-btn">기기 추가</button></div>
+        </div>
+        <div id="device-add-msg"></div>
+        <div class="table-wrap" style="margin-top:14px;">
+          <table><thead><tr><th></th><th>기기 이름</th><th></th></tr></thead><tbody id="device-table-body"></tbody></table>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <div class="card">
+          <h2>회원 명단 관리</h2>
+          <p class="hint">엑셀 파일(.xlsx, .xls, .csv)에 "회원번호"와 "이름" 컬럼이 있어야 합니다. 업로드하면 기존 명단을 대체합니다.</p>
+          <div class="file-drop">
+            <div id="member-file-name">엑셀 파일을 선택하세요</div>
+            <label class="filebtn" for="member-file-input">파일 선택</label>
+            <input type="file" id="member-file-input" accept=".xlsx,.xls,.csv">
+          </div>
+          <div id="member-upload-msg"></div>
+          <p class="hint" id="member-count-text" style="margin-top:14px;"></p>
+          <div class="table-wrap" style="margin-top:8px;">
+            <table><thead><tr><th>회원번호</th><th>이름</th></tr></thead><tbody id="member-table-body"></tbody></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>기록 내보내기</h2>
+          <p class="hint">이용기록과 예약현황을 엑셀 파일로 다운로드합니다.</p>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+            <button class="btn btn-outline" id="export-usage-btn">이용기록 엑셀 다운로드</button>
+            <button class="btn btn-outline" id="export-res-btn">예약현황 엑셀 다운로드</button>
+          </div>
+          <h2 style="margin-top:26px;">최근 이용기록</h2>
+          <div class="table-wrap">
+            <table><thead><tr><th>날짜</th><th>회원번호</th><th>이름</th><th>기기</th><th>시작</th><th>종료</th></tr></thead><tbody id="admin-usage-body"></tbody></table>
+          </div>
+          <h2 style="margin-top:26px;color:var(--danger);">데이터 초기화</h2>
+          <button class="btn btn-danger" id="reset-logs-btn">전체 이용기록/예약 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDPDk9GEGcbWnc_dZgeciy13fZr-y_ASOU",
+  authDomain: "yh-f1-health-room.firebaseapp.com",
+  projectId: "yh-f1-health-room",
+  storageBucket: "yh-f1-health-room.firebasestorage.app",
+  messagingSenderId: "383181524587",
+  appId: "1:383181524587:web:70b544397c8fcb0142ab2e"
+};
+
+const CONFIG_IS_SET = !firebaseConfig.apiKey.includes('여기에');
+
+let db = null;
+if(CONFIG_IS_SET){
+  const app = initializeApp(firebaseConfig);
+  db = getFirestore(app);
+} else {
+  document.getElementById('setup-banner-wrap').innerHTML =
+    '<div class="setup-banner">⚠️ 아직 파이어베이스 설정값(firebaseConfig)이 입력되지 않았습니다.<br>코드 상단의 <code>firebaseConfig</code> 부분에 파이어베이스 콘솔에서 복사한 값을 넣어주세요. 그 전까지는 데이터가 저장/공유되지 않습니다.</div>';
+}
+
+const COLLECTION = 'health_room_data';
+const ADMIN_PASSWORD = '3143';
+const USAGE_LIMIT_SEC = 20 * 60;
+let adminUnlocked = false;
+
+const DEFAULT_DEVICES = [
+  {id:'massage_chair', name:'안마기', icon:'💺'},
+  {id:'ceragem', name:'세라젬', icon:'🛏️'},
+  {id:'bike', name:'실내자전거', icon:'🚲'},
+  {id:'heater', name:'온열기기', icon:'🔥'},
+  {id:'leg_massager', name:'다리마사지기', icon:'🦵'},
+];
+
+let state = {
+  devices: [], members: [], usageLogs: [], reservations: [], deviceStatus: {},
+  useCheckedMember: null, resCheckedMember: null,
+};
+
+async function loadDoc(name, fallback){
+  if(!db) return fallback;
+  try{
+    const snap = await getDoc(doc(db, COLLECTION, name));
+    return snap.exists() ? snap.data().value : fallback;
+  }catch(e){ console.error('load failed', name, e); return fallback; }
+}
+async function saveDoc(name, value){
+  if(!db){ alert('파이어베이스 설정이 완료되지 않아 저장할 수 없습니다.'); return; }
+  try{
+    await setDoc(doc(db, COLLECTION, name), { value, updatedAt: Date.now() });
+  }catch(e){
+    console.error('save failed', name, e);
+    alert('저장 중 오류가 발생했습니다. 인터넷 연결 상태를 확인해주세요.');
+  }
+}
+function subscribeDoc(name, onChange){
+  if(!db) return;
+  onSnapshot(doc(db, COLLECTION, name), (snap)=>{
+    setConn(true);
+    if(snap.exists()) onChange(snap.data().value);
+  }, (err)=>{ console.error('subscribe error', name, err); setConn(false); });
+}
+function setConn(online){
+  const badge = document.getElementById('conn-badge');
+  if(!badge) return;
+  if(online){ badge.textContent = '🟢 실시간 연결됨'; badge.className='conn-badge online'; }
+  else { badge.textContent = '🔴 연결 끊김'; badge.className='conn-badge offline'; }
+}
+
+function pad(n){ return n.toString().padStart(2,'0'); }
+function todayStr(){ const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function nowTimeStr(){ const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }
+function fmtDateTime(iso){ if(!iso) return '-'; const d = new Date(iso); return `${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function findMember(no){ const target=(no||'').trim(); if(!target) return null; return state.members.find(m=>String(m.no).trim()===target) || null; }
+function deviceLabel(id){ const d = state.devices.find(x=>x.id===id); return d ? `${d.icon} ${d.name}` : '(삭제된 기기)'; }
+function deviceNameOnly(id){ const d = state.devices.find(x=>x.id===id); return d ? d.name : '(삭제된 기기)'; }
+
+async function initData(){
+  let devices = await loadDoc('devices', null);
+  if(!devices){ devices = DEFAULT_DEVICES; await saveDoc('devices', devices); }
+  state.devices = devices;
+
+  let members = await loadDoc('members', null);
+  if(!members){
+    members = [{no:'1001', name:'홍길동'},{no:'1002', name:'김영희'},{no:'1003', name:'박철수'}];
+    await saveDoc('members', members);
+  }
+  state.members = members;
+  state.usageLogs = await loadDoc('usageLogs', []);
+  state.reservations = await loadDoc('reservations', []);
+  state.deviceStatus = await loadDoc('deviceStatus', {});
+}
+
+function syncResDeviceSelect(){
+  const sel = document.getElementById('res-device');
+  if(sel && state.resCheckedMember){
+    sel.innerHTML = state.devices.map(d=>`<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
+  }
+}
+
+function subscribeAll(){
+  subscribeDoc('devices', (v)=>{ state.devices=v; renderBoard(); renderUseGrid(); renderDeviceTable(); syncResDeviceSelect(); });
+  subscribeDoc('members', (v)=>{ state.members=v; renderAdminMembers(); });
+  subscribeDoc('usageLogs', (v)=>{ state.usageLogs=v; renderAdminUsage(); });
+  subscribeDoc('reservations', (v)=>{ state.reservations=v; renderReservationTable(); renderBoard(); });
+  subscribeDoc('deviceStatus', (v)=>{ state.deviceStatus=v; renderBoard(); renderUseGrid(); });
+}
+
+function tickClock(){ document.getElementById('clock').textContent = nowTimeStr(); }
+setInterval(tickClock, 1000);
+tickClock();
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+function tryAdminLogin(){
+  const val = document.getElementById('admin-pw-input').value;
+  if(val === ADMIN_PASSWORD){
+    adminUnlocked = true;
+    document.getElementById('admin-lock').style.display = 'none';
+    document.getElementById('admin-content').style.display = 'block';
+    document.getElementById('admin-pw-msg').innerHTML = '';
+    renderAdminMembers(); renderAdminUsage(); renderDeviceTable();
+  } else {
+    document.getElementById('admin-pw-msg').innerHTML = '<div class="msg error">비밀번호가 올바르지 않습니다.</div>';
+  }
+}
+document.getElementById('admin-pw-btn').addEventListener('click', tryAdminLogin);
+document.getElementById('admin-pw-input').addEventListener('keydown', e=>{ if(e.key==='Enter') tryAdminLogin(); });
+
+function getDeviceInfo(id){
+  const status = state.deviceStatus[id];
+  if(status && status.inUse) return {state:'inUse', name: status.name, no: status.no, startTime: status.startTime};
+  const now = new Date();
+  const upcoming = state.reservations.filter(r => r.device === id && r.date === todayStr());
+  let soon = null;
+  upcoming.forEach(r=>{
+    const [h,m] = r.time.split(':').map(Number);
+    const resDate = new Date(); resDate.setHours(h,m,0,0);
+    const diffMin = (resDate - now)/60000;
+    if(diffMin >= -5 && diffMin <= 20){ if(!soon || diffMin < soon.diffMin) soon = {...r, diffMin}; }
+  });
+  if(soon) return {state:'reserved', time: soon.time, name: soon.name};
+  return {state:'available'};
+}
+function elapsedSeconds(startIso){ return Math.max(0, Math.floor((Date.now() - new Date(startIso).getTime())/1000)); }
+function elapsedLabel(startIso){
+  const sec = Math.min(elapsedSeconds(startIso), USAGE_LIMIT_SEC);
+  const m = Math.floor(sec/60), s = sec%60;
+  return `${pad(m)}:${pad(s)} / 20:00`;
+}
+function checkExpiry(){
+  Object.keys(state.deviceStatus).forEach(id=>{
+    const st = state.deviceStatus[id];
+    if(st && st.inUse && elapsedSeconds(st.startTime) >= USAGE_LIMIT_SEC){
+      const endTime = new Date(new Date(st.startTime).getTime() + USAGE_LIMIT_SEC*1000).toISOString();
+      endUsage(id, {endTime});
+    }
+  });
+}
+
+function renderBoard(){
+  const grid = document.getElementById('board-grid');
+  if(!grid) return;
+  grid.innerHTML = state.devices.map(d=>{
+    const info = getDeviceInfo(d.id);
+    let dot='green', statusText='사용 가능', extra='';
+    if(info.state==='inUse'){
+      dot='red';
+      statusText = `${info.name}님 이용중`;
+      const sec = elapsedSeconds(info.startTime);
+      const warnClass = sec >= USAGE_LIMIT_SEC - 120 ? 'warn' : '';
+      extra = `<div class="device-timer ${warnClass}">${elapsedLabel(info.startTime)}</div><button class="btn btn-danger" style="margin-top:8px;width:100%;padding:9px;font-size:14px;" data-board-end="${d.id}">이용 종료</button>`;
+    } else if(info.state==='reserved'){
+      dot='amber'; statusText = `${info.time} 예약 있음`;
+    }
+    return `<div class="device-card"><div class="device-top"><span class="device-icon">${d.icon}</span><span class="status-dot ${dot}"></span></div><div class="device-name">${d.name}</div><div class="device-status">${statusText}</div>${extra}</div>`;
+  }).join('');
+  grid.querySelectorAll('[data-board-end]').forEach(el=>{
+    el.addEventListener('click', ()=> endUsage(el.dataset.boardEnd));
+  });
+}
+
+document.getElementById('use-check-btn').addEventListener('click', ()=>{
+  const no = document.getElementById('use-no').value;
+  const member = findMember(no);
+  const msgEl = document.getElementById('use-msg');
+  const memberBox = document.getElementById('use-member');
+  const deviceCard = document.getElementById('use-device-card');
+  if(!member){
+    msgEl.innerHTML = '<div class="msg error">등록되지 않은 회원번호입니다. 관리자에게 문의해주세요.</div>';
+    memberBox.style.display='none'; deviceCard.style.display='none';
+    state.useCheckedMember = null; return;
+  }
+  msgEl.innerHTML=''; state.useCheckedMember = member;
+  memberBox.style.display='block';
+  memberBox.innerHTML = `<div class="member-box"><div class="member-avatar">${member.name.slice(0,1)}</div><div><div class="member-name">${member.name} 님</div><div class="member-no">회원번호 ${member.no}</div></div></div>`;
+  deviceCard.style.display='block';
+  renderUseGrid();
+});
+
+function renderUseGrid(){
+  const grid = document.getElementById('use-grid');
+  if(!grid) return;
+  const member = state.useCheckedMember;
+  grid.innerHTML = state.devices.map(d=>{
+    const info = getDeviceInfo(d.id);
+    const myUsage = info.state==='inUse' && member && info.no === member.no;
+    let dot='green', statusText='사용 가능', clickable=true, extraBtn='';
+    if(info.state==='inUse'){
+      dot='red'; clickable=false;
+      statusText = myUsage ? '내가 이용중' : `${info.name}님 이용중`;
+      if(myUsage){
+        const sec = elapsedSeconds(info.startTime);
+        const warnClass = sec >= USAGE_LIMIT_SEC - 120 ? 'warn' : '';
+        extraBtn = `<div class="device-timer ${warnClass}">${elapsedLabel(info.startTime)}</div><button class="btn btn-danger" style="margin-top:8px;width:100%;" data-end="${d.id}">이용 종료</button>`;
+      }
+    } else if(info.state==='reserved'){
+      dot='amber'; statusText = `${info.time} 예약 있음 (이용 가능)`;
+    }
+    return `<div class="device-card ${clickable && member ? 'selectable':'disabled'}" ${clickable && member ? `data-start="${d.id}"`:''}><div class="device-top"><span class="device-icon">${d.icon}</span><span class="status-dot ${dot}"></span></div><div class="device-name">${d.name}</div><div class="device-status">${statusText}</div>${extraBtn}</div>`;
+  }).join('');
+  grid.querySelectorAll('[data-start]').forEach(el=>{
+    el.addEventListener('click', (e)=>{ if(e.target.closest('[data-end]')) return; startUsage(el.dataset.start); });
+  });
+  grid.querySelectorAll('[data-end]').forEach(el=>{
+    el.addEventListener('click', (e)=>{ e.stopPropagation(); endUsage(el.dataset.end); });
+  });
+}
+
+async function startUsage(deviceId){
+  const member = state.useCheckedMember;
+  if(!member) return;
+  const info = getDeviceInfo(deviceId);
+  if(info.state==='inUse'){ alert('이미 사용중인 기기입니다.'); return; }
+  const startTime = new Date().toISOString();
+  state.deviceStatus = {...state.deviceStatus, [deviceId]: {inUse:true, no:member.no, name:member.name, startTime}};
+  await saveDoc('deviceStatus', state.deviceStatus);
+  state.usageLogs = [...state.usageLogs, {
+    id: Date.now()+'_'+deviceId, no: member.no, name: member.name,
+    device: deviceId, deviceName: deviceNameOnly(deviceId),
+    date: todayStr(), startTime, endTime: null,
+  }];
+  await saveDoc('usageLogs', state.usageLogs);
+  renderBoard(); renderUseGrid();
+}
+
+async function endUsage(deviceId, opts={}){
+  const status = state.deviceStatus[deviceId];
+  if(!status || !status.inUse) return;
+  const endTime = opts.endTime || new Date().toISOString();
+  const newStatus = {...state.deviceStatus};
+  delete newStatus[deviceId];
+  state.deviceStatus = newStatus;
+  await saveDoc('deviceStatus', state.deviceStatus);
+  const logs = [...state.usageLogs];
+  const log = [...logs].reverse().find(l => l.device===deviceId && l.no===status.no && !l.endTime);
+  if(log){
+    log.endTime = endTime;
+    state.usageLogs = logs;
+    await saveDoc('usageLogs', state.usageLogs);
+  }
+  renderBoard(); renderUseGrid(); renderAdminUsage();
+}
+
+document.getElementById('res-check-btn').addEventListener('click', ()=>{
+  const no = document.getElementById('res-no').value;
+  const member = findMember(no);
+  const msgEl = document.getElementById('res-msg');
+  const memberBox = document.getElementById('res-member');
+  const formCard = document.getElementById('res-form-card');
+  if(!member){
+    msgEl.innerHTML = '<div class="msg error">등록되지 않은 회원번호입니다. 관리자에게 문의해주세요.</div>';
+    memberBox.style.display='none'; formCard.style.display='none';
+    state.resCheckedMember = null; return;
+  }
+  msgEl.innerHTML=''; state.resCheckedMember = member;
+  memberBox.style.display='block';
+  memberBox.innerHTML = `<div class="member-box"><div class="member-avatar">${member.name.slice(0,1)}</div><div><div class="member-name">${member.name} 님</div><div class="member-no">회원번호 ${member.no}</div></div></div>`;
+  formCard.style.display='block';
+  document.getElementById('res-device').innerHTML = state.devices.map(d=>`<option value="${d.id}">${d.icon} ${d.name}</option>`).join('');
+  document.getElementById('res-date').value = todayStr();
+});
+
+document.getElementById('res-submit-btn').addEventListener('click', async ()=>{
+  const member = state.resCheckedMember;
+  const msgEl = document.getElementById('res-form-msg');
+  if(!member) return;
+  const device = document.getElementById('res-device').value;
+  const date = document.getElementById('res-date').value;
+  const time = document.getElementById('res-time').value;
+  if(!date || !time){ msgEl.innerHTML = '<div class="msg error">날짜와 시간을 입력해주세요.</div>'; return; }
+  const dup = state.reservations.find(r=>r.device===device && r.date===date && r.time===time);
+  if(dup){ msgEl.innerHTML = '<div class="msg error">해당 시간에 이미 예약이 있습니다. 다른 시간을 선택해주세요.</div>'; return; }
+  state.reservations = [...state.reservations, {
+    id: Date.now()+'_res', no: member.no, name: member.name,
+    device, deviceName: deviceNameOnly(device),
+    date, time, createdAt: new Date().toISOString(),
+  }];
+  await saveDoc('reservations', state.reservations);
+  msgEl.innerHTML = `<div class="msg success">${date} ${time} ${deviceNameOnly(device)} 예약이 완료되었습니다.</div>`;
+  renderReservationTable(); renderBoard();
+});
+
+function renderReservationTable(){
+  const body = document.getElementById('res-table-body');
+  const emptyEl = document.getElementById('res-empty');
+  if(!body) return;
+  const today = todayStr();
+  const upcoming = state.reservations.filter(r => r.date >= today).sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+  if(upcoming.length===0){ body.innerHTML=''; emptyEl.style.display='block'; return; }
+  emptyEl.style.display='none';
+  body.innerHTML = upcoming.map(r=>`<tr><td>${r.date}</td><td class="num">${r.time}</td><td>${r.deviceName || deviceNameOnly(r.device)}</td><td class="num">${r.no}</td><td>${r.name}</td><td style="white-space:nowrap;"><button class="btn btn-accent" style="padding:6px 10px;font-size:12px;margin-right:4px;" data-start-res="${r.id}">사용 시작</button><button class="btn btn-outline" style="padding:6px 10px;font-size:12px;" data-cancel="${r.id}">취소</button></td></tr>`).join('');
+  body.querySelectorAll('[data-cancel]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      if(!confirm('이 예약을 취소하시겠습니까?')) return;
+      state.reservations = state.reservations.filter(r=>r.id!==el.dataset.cancel);
+      await saveDoc('reservations', state.reservations);
+      renderReservationTable(); renderBoard();
+    });
+  });
+  body.querySelectorAll('[data-start-res]').forEach(el=>{
+    el.addEventListener('click', ()=> convertReservationToUsage(el.dataset.startRes));
+  });
+}
+
+async function convertReservationToUsage(resId){
+  const r = state.reservations.find(x=>x.id===resId);
+  if(!r) return;
+  const status = state.deviceStatus[r.device];
+  if(status && status.inUse){ alert(`${deviceLabel(r.device)}는(은) 현재 다른 회원이 이용중입니다.`); return; }
+  const resDateTime = new Date(r.date+'T'+r.time+':00');
+  if(new Date() < resDateTime){
+    if(!confirm(`아직 예약 시간(${r.time}) 전입니다. 지금 바로 이용을 시작하시겠습니까?`)) return;
+  }
+  state.reservations = state.reservations.filter(x=>x.id!==resId);
+  await saveDoc('reservations', state.reservations);
+  const startTime = new Date().toISOString();
+  state.deviceStatus = {...state.deviceStatus, [r.device]: {inUse:true, no:r.no, name:r.name, startTime}};
+  await saveDoc('deviceStatus', state.deviceStatus);
+  state.usageLogs = [...state.usageLogs, {
+    id: Date.now()+'_'+r.device, no: r.no, name: r.name,
+    device: r.device, deviceName: r.deviceName || deviceNameOnly(r.device),
+    date: todayStr(), startTime, endTime: null, fromReservation: true,
+  }];
+  await saveDoc('usageLogs', state.usageLogs);
+  renderBoard(); renderUseGrid(); renderReservationTable(); renderAdminUsage();
+}
+
+document.getElementById('device-add-btn').addEventListener('click', async ()=>{
+  const icon = document.getElementById('device-icon-input').value.trim() || '🔧';
+  const name = document.getElementById('device-name-input').value.trim();
+  const msgEl = document.getElementById('device-add-msg');
+  if(!name){ msgEl.innerHTML = '<div class="msg error">기기 이름을 입력해주세요.</div>'; return; }
+  const id = 'device_' + Date.now();
+  state.devices = [...state.devices, {id, name, icon}];
+  await saveDoc('devices', state.devices);
+  document.getElementById('device-name-input').value=''; document.getElementById('device-icon-input').value='';
+  msgEl.innerHTML = `<div class="msg success">"${name}" 기기가 추가되었습니다.</div>`;
+  renderDeviceTable(); renderBoard(); renderUseGrid();
+});
+
+function renderDeviceTable(){
+  const body = document.getElementById('device-table-body');
+  if(!body) return;
+  body.innerHTML = state.devices.map(d=>`<tr><td style="font-size:20px;">${d.icon}</td><td>${d.name}</td><td><button class="btn btn-outline" style="padding:6px 12px;font-size:12px;" data-remove-device="${d.id}">삭제</button></td></tr>`).join('');
+  body.querySelectorAll('[data-remove-device]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const id = el.dataset.removeDevice;
+      if(state.deviceStatus[id] && state.deviceStatus[id].inUse){
+        alert('현재 사용중인 기기는 삭제할 수 없습니다. 먼저 이용을 종료해주세요.'); return;
+      }
+      if(!confirm('이 기기를 목록에서 삭제하시겠습니까? 기존 이용기록은 유지됩니다.')) return;
+      state.devices = state.devices.filter(d=>d.id!==id);
+      await saveDoc('devices', state.devices);
+      renderDeviceTable(); renderBoard(); renderUseGrid();
+    });
+  });
+}
+
+document.getElementById('member-file-input').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  document.getElementById('member-file-name').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = async (evt)=>{
+    try{
+      const data = new Uint8Array(evt.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, {defval:''});
+      const noKeys = ['회원번호','번호','No','no','NO'];
+      const nameKeys = ['이름','성명','Name','name'];
+      const parsed = rows.map(row=>{
+        let no='', name='';
+        for(const k of noKeys){ if(row[k]!==undefined && row[k]!==''){ no=String(row[k]).trim(); break; } }
+        for(const k of nameKeys){ if(row[k]!==undefined && row[k]!==''){ name=String(row[k]).trim(); break; } }
+        return {no, name};
+      }).filter(r=>r.no && r.name);
+      const msgEl = document.getElementById('member-upload-msg');
+      if(parsed.length===0){
+        msgEl.innerHTML = '<div class="msg error">회원번호/이름 컬럼을 찾을 수 없습니다. 엑셀 첫 행에 "회원번호"와 "이름" 헤더가 있는지 확인해주세요.</div>';
+        return;
+      }
+      if(!confirm(`${parsed.length}명의 회원 명단으로 기존 명단을 교체하시겠습니까?`)) return;
+      state.members = parsed;
+      await saveDoc('members', state.members);
+      msgEl.innerHTML = `<div class="msg success">${parsed.length}명의 회원 명단이 업데이트되었습니다.</div>`;
+      renderAdminMembers();
+    }catch(err){
+      console.error(err);
+      document.getElementById('member-upload-msg').innerHTML = '<div class="msg error">파일을 읽는 중 오류가 발생했습니다. 파일 형식을 확인해주세요.</div>';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+function renderAdminMembers(){
+  const body = document.getElementById('member-table-body');
+  const countText = document.getElementById('member-count-text');
+  if(!body) return;
+  countText.textContent = `현재 등록된 회원: 총 ${state.members.length}명`;
+  body.innerHTML = state.members.map(m=>`<tr><td class="num">${m.no}</td><td>${m.name}</td></tr>`).join('');
+}
+
+document.getElementById('export-usage-btn').addEventListener('click', ()=>{
+  const rows = [...state.usageLogs].sort((a,b)=> (b.startTime||'').localeCompare(a.startTime||'')).map(l=>({
+    '회원번호': l.no, '이름': l.name, '날짜': l.date, '이용기기': l.deviceName || deviceNameOnly(l.device),
+    '이용시작': fmtDateTime(l.startTime), '이용종료': l.endTime ? fmtDateTime(l.endTime) : '이용중',
+  }));
+  if(rows.length===0){ alert('다운로드할 이용기록이 없습니다.'); return; }
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '이용기록');
+  XLSX.writeFile(wb, `건강튼튼실_이용기록_${todayStr()}.xlsx`);
+});
+
+document.getElementById('export-res-btn').addEventListener('click', ()=>{
+  const rows = [...state.reservations].sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time)).map(r=>({
+    '날짜': r.date, '시간': r.time, '기기': r.deviceName || deviceNameOnly(r.device), '회원번호': r.no, '이름': r.name,
+  }));
+  if(rows.length===0){ alert('다운로드할 예약현황이 없습니다.'); return; }
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '예약현황');
+  XLSX.writeFile(wb, `건강튼튼실_예약현황_${todayStr()}.xlsx`);
+});
+
+function renderAdminUsage(){
+  const body = document.getElementById('admin-usage-body');
+  if(!body) return;
+  const rows = [...state.usageLogs].sort((a,b)=> (b.startTime||'').localeCompare(a.startTime||'')).slice(0,30);
+  body.innerHTML = rows.map(l=>`<tr><td>${l.date}</td><td class="num">${l.no}</td><td>${l.name}</td><td>${l.deviceName || deviceNameOnly(l.device)}</td><td class="num">${fmtDateTime(l.startTime)}</td><td class="num">${l.endTime ? fmtDateTime(l.endTime) : '이용중'}</td></tr>`).join('');
+}
+
+document.getElementById('reset-logs-btn').addEventListener('click', async ()=>{
+  if(!confirm('모든 이용기록과 예약 정보를 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) return;
+  state.usageLogs = []; state.reservations = []; state.deviceStatus = {};
+  await saveDoc('usageLogs', state.usageLogs);
+  await saveDoc('reservations', state.reservations);
+  await saveDoc('deviceStatus', state.deviceStatus);
+  renderBoard(); renderUseGrid(); renderReservationTable(); renderAdminUsage();
+});
+
+(async function boot(){
+  if(CONFIG_IS_SET){
+    await initData();
+    subscribeAll();
+  }
+  renderBoard(); renderUseGrid(); renderReservationTable(); renderAdminMembers(); renderAdminUsage(); renderDeviceTable();
+  setInterval(()=>{ checkExpiry(); renderBoard(); renderUseGrid(); }, 1000);
+})();
+</script>
+</body>
+</html>
