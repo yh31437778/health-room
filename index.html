@@ -40,7 +40,7 @@
   .conn-badge.online{background:rgba(63,145,66,0.25);color:#D8F0D9;}
   .conn-badge.offline{background:rgba(193,68,60,0.3);color:#FBE1DE;}
   .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
-  .tab-btn{flex:1 1 auto;min-width:120px;padding:14px 10px;border:2px solid var(--border);background:var(--surface);border-radius:12px;font-size:16px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center;transition:all .15s ease;}
+  .tab-btn{flex:1 1 auto;min-width:110px;padding:14px 8px;border:2px solid var(--border);background:var(--surface);border-radius:12px;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer;text-align:center;transition:all .15s ease;}
   .tab-btn.active{background:var(--primary);border-color:var(--primary);color:#fff;}
   .panel{display:none;}
   .panel.active{display:block;}
@@ -64,8 +64,9 @@
   .device-timer{font-family:var(--font-num);font-size:19px;font-variant-numeric: tabular-nums;color:var(--primary);margin-top:6px;}
   .device-timer.warn{color:var(--danger);}
   label{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-bottom:6px;}
-  input, select{width:100%;padding:12px 14px;font-size:16px;border:2px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-family:var(--font-kr);}
-  input:focus, select:focus{outline:none;border-color:var(--primary);}
+  input, select, textarea{width:100%;padding:12px 14px;font-size:16px;border:2px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-family:var(--font-kr);}
+  textarea{resize:vertical;min-height:80px;}
+  input:focus, select:focus, textarea:focus{outline:none;border-color:var(--primary);}
   .row{display:flex;gap:12px;flex-wrap:wrap;}
   .row > div{flex:1 1 180px;}
   .btn{display:inline-block;padding:13px 22px;border-radius:10px;border:none;font-size:16px;font-weight:700;cursor:pointer;transition:opacity .15s ease;}
@@ -97,6 +98,32 @@
   .lock-wrap{display:flex;justify-content:center;padding:30px 10px;}
   .setup-banner{background:var(--danger-soft);color:var(--danger);border-radius:12px;padding:16px 20px;margin-bottom:16px;font-size:14px;line-height:1.6;}
   .setup-banner code{background:#fff;padding:2px 6px;border-radius:6px;}
+
+  .category-header{font-size:14px;font-weight:800;color:var(--primary);margin:18px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--primary-soft);}
+  .category-header:first-child{margin-top:0;}
+  .checklist-row{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--surface-2);}
+  .checklist-main{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .checklist-label{font-size:15px;font-weight:600;flex:1;}
+  .ox-toggle{display:flex;gap:6px;flex:0 0 auto;}
+  .ox-btn{min-width:64px;height:40px;padding:0 12px;border-radius:8px;border:2px solid var(--border);background:#fff;font-size:14px;font-weight:800;cursor:pointer;color:var(--muted);white-space:nowrap;}
+  .ox-btn.o-btn.selected{background:var(--success);border-color:var(--success);color:#fff;}
+  .ox-btn.x-btn.selected{background:var(--danger);border-color:var(--danger);color:#fff;}
+  .remark-input{font-size:14px;padding:8px 10px;}
+  .safety-summary{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;}
+  .summary-pill{font-size:13px;padding:6px 12px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-weight:700;}
+  .safety-view-box{border:1px solid var(--border);border-radius:12px;padding:20px;background:var(--surface-2);}
+  .safety-view-box h3{margin:0 0 10px;font-size:16px;}
+  .safety-view-row{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:14px;}
+  .safety-view-row-main{display:flex;justify-content:space-between;}
+  .safety-view-row .ox-mark{font-weight:800;}
+  .safety-view-row .remark-text{font-size:13px;color:var(--muted);}
+  .ox-mark.o{color:var(--success);}
+  .ox-mark.x{color:var(--danger);}
+  @media print{
+    body *{visibility:hidden;}
+    .print-area, .print-area *{visibility:visible;}
+    .print-area{position:absolute;top:0;left:0;width:100%;padding:20px;}
+  }
 </style>
 </head>
 <body>
@@ -107,7 +134,7 @@
       <div class="header-badge">🌿</div>
       <div>
         <h1>연희노인복지관 · 건강튼튼실</h1>
-        <p>회원 이용 · 예약 · 기록 관리</p>
+        <p>회원 이용 · 예약 · 안전점검 관리</p>
       </div>
     </div>
     <div class="header-right">
@@ -122,6 +149,8 @@
     <button class="tab-btn active" data-tab="board">기기 현황판</button>
     <button class="tab-btn" data-tab="use">바로 이용</button>
     <button class="tab-btn" data-tab="reserve">예약하기</button>
+    <button class="tab-btn" data-tab="safety">안전점검</button>
+    <button class="tab-btn" data-tab="safety-view">점검기록조회</button>
     <button class="tab-btn" data-tab="admin">관리자</button>
   </div>
 
@@ -185,6 +214,56 @@
     </div>
   </div>
 
+  <!-- 안전점검 입력 -->
+  <div class="panel" id="panel-safety">
+    <div class="card">
+      <h2>건강튼튼실 일일 안전점검</h2>
+      <p class="hint">날짜를 선택하면 이미 저장된 점검 기록이 있을 경우 자동으로 불러옵니다. 내용을 수정한 뒤 저장하면 그대로 업데이트됩니다.</p>
+      <div class="row">
+        <div><label>점검일자</label><input type="date" id="safety-date"></div>
+        <div><label>점검자</label><input id="safety-inspector" placeholder="점검자 이름"></div>
+        <div><label>확인자</label><input id="safety-approver" placeholder="확인 담당자 이름"></div>
+      </div>
+      <div id="safety-load-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>점검 항목 체크리스트</h2>
+      <p class="hint">각 항목을 확인하고 양호 또는 조치필요를 눌러주세요.</p>
+      <div id="safety-checklist"></div>
+    </div>
+
+    <div class="card">
+      <h2>특이사항 및 조치 결과</h2>
+      <label>특이사항</label>
+      <textarea id="safety-note" placeholder="점검 중 발견된 특이사항을 적어주세요 (없으면 비워두셔도 됩니다)"></textarea>
+      <label style="margin-top:14px;">조치 결과</label>
+      <textarea id="safety-action" placeholder="특이사항에 대해 취한 조치를 적어주세요"></textarea>
+      <div style="margin-top:16px;">
+        <button class="btn btn-primary" id="safety-save-btn">점검 결과 저장</button>
+      </div>
+      <div id="safety-save-msg"></div>
+    </div>
+  </div>
+
+  <!-- 점검기록 조회 -->
+  <div class="panel" id="panel-safety-view">
+    <div class="card">
+      <h2>점검 기록 조회</h2>
+      <div class="row">
+        <div><label>조회할 날짜</label><input type="date" id="safety-view-date"></div>
+        <div style="flex:0 0 auto;align-self:flex-end;"><button class="btn btn-primary" id="safety-view-btn">조회</button></div>
+        <div style="flex:0 0 auto;align-self:flex-end;"><button class="btn btn-outline" id="safety-print-btn">인쇄</button></div>
+      </div>
+      <div id="safety-view-result" style="margin-top:16px;"></div>
+    </div>
+    <div class="card">
+      <h2>전체 점검기록 내보내기</h2>
+      <p class="hint">지금까지 저장된 모든 날짜의 점검 기록을 엑셀 파일로 다운로드합니다.</p>
+      <button class="btn btn-outline" id="safety-export-btn">안전점검 기록 엑셀 다운로드</button>
+    </div>
+  </div>
+
   <div class="panel" id="panel-admin">
     <div class="lock-wrap" id="admin-lock">
       <div class="card" style="max-width:380px;width:100%;text-align:center;">
@@ -208,6 +287,24 @@
         <div id="device-add-msg"></div>
         <div class="table-wrap" style="margin-top:14px;">
           <table><thead><tr><th></th><th>기기 이름</th><th></th></tr></thead><tbody id="device-table-body"></tbody></table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>안전점검 항목 관리</h2>
+        <p class="hint">일일 안전점검 체크리스트에 표시될 항목입니다. 구분(분류)별로 항목을 추가할 수 있습니다.</p>
+        <div class="row" style="align-items:flex-end;">
+          <div style="flex:0 0 140px;"><label>구분</label><input id="safety-item-category-input" placeholder="예: 보유 기기"></div>
+          <div><label>점검 항목</label><input id="safety-item-input" placeholder="예: 소화기 비치 및 상태"></div>
+          <div style="flex:0 0 auto;"><button class="btn btn-accent" id="safety-item-add-btn">항목 추가</button></div>
+        </div>
+        <div id="safety-item-add-msg"></div>
+        <div class="table-wrap" style="margin-top:14px;">
+          <table><thead><tr><th>구분</th><th>점검 항목</th><th></th></tr></thead><tbody id="safety-item-table-body"></tbody></table>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn btn-outline" id="safety-item-reset-btn">기본 체크리스트로 초기화</button>
+          <p class="hint">복지관에서 사용하시는 표준 안전점검 체크리스트(시설환경·운영관리·보유기기·위생소독·마감점검)로 전체 항목을 교체합니다. 기존에 저장된 점검 기록에는 영향을 주지 않습니다.</p>
         </div>
       </div>
 
@@ -268,7 +365,7 @@ if(CONFIG_IS_SET){
   db = getFirestore(app);
 } else {
   document.getElementById('setup-banner-wrap').innerHTML =
-    '<div class="setup-banner">⚠️ 아직 파이어베이스 설정값(firebaseConfig)이 입력되지 않았습니다.<br>코드 상단의 <code>firebaseConfig</code> 부분에 파이어베이스 콘솔에서 복사한 값을 넣어주세요. 그 전까지는 데이터가 저장/공유되지 않습니다.</div>';
+    '<div class="setup-banner">⚠️ 아직 파이어베이스 설정값(firebaseConfig)이 입력되지 않았습니다.</div>';
 }
 
 const COLLECTION = 'health_room_data';
@@ -284,10 +381,32 @@ const DEFAULT_DEVICES = [
   {id:'leg_massager', name:'다리마사지기', icon:'🦵'},
 ];
 
+const DEFAULT_SAFETY_ITEMS = [
+  {id:'item_1', category:'시설 환경', label:'출입구 및 비상 통로 주변에 장애물이 없는가?'},
+  {id:'item_2', category:'시설 환경', label:'실내 바닥에 미끄러운 물질이나 적재물이 없는가?'},
+  {id:'item_3', category:'시설 환경', label:'지하 공간 특성에 따른 환기 시설이 정상 작동하는가?'},
+  {id:'item_4', category:'시설 환경', label:'실내 조명은 모두 정상이며 어두운 곳은 없는가?'},
+  {id:'item_5', category:'운영 관리', label:'건강튼튼실 이용 안내 및 안전 수칙 게시물이 부착되어 있는가?'},
+  {id:'item_6', category:'운영 관리', label:'안전관리인은 배치 되었는가?'},
+  {id:'item_7', category:'보유 기기', label:'안마의자 전선 노출이나 파손이 없는가?'},
+  {id:'item_8', category:'보유 기기', label:'척추의료기기 전선 노출이나 파손이 없는가?'},
+  {id:'item_9', category:'보유 기기', label:'온열기기 전선 노출이나 파손이 없는가?'},
+  {id:'item_10', category:'보유 기기', label:'공기압 마사지기 전선 노출이나 가죽 파손이 없는가?'},
+  {id:'item_11', category:'보유 기기', label:'실내자전거의 페달 및 안장 고정 상태가 양호한가?'},
+  {id:'item_12', category:'보유 기기', label:'기기 작동 시 평소와 다른 소음이나 진동이 없는가?'},
+  {id:'item_13', category:'위생 소독', label:'기기 접촉 부위(손잡이, 시트 등)를 소독 티슈로 닦았는가?'},
+  {id:'item_14', category:'위생 소독', label:'소독제가 충분히 비치되어 있는가?'},
+  {id:'item_15', category:'마감 점검', label:'모든 의료기기 및 운동기구의 전원이 차단되었는가?'},
+  {id:'item_16', category:'마감 점검', label:'창문 잠금 및 소화기 주변 환경이 정리되었는가?'},
+];
+
+
 let state = {
   devices: [], members: [], usageLogs: [], reservations: [], deviceStatus: {},
+  safetyItems: [], safetyInspections: [],
   useCheckedMember: null, resCheckedMember: null,
 };
+let currentSafetyValues = {}; // {itemId: 'O'|'X'}
 
 async function loadDoc(name, fallback){
   if(!db) return fallback;
@@ -341,6 +460,11 @@ async function initData(){
   state.usageLogs = await loadDoc('usageLogs', []);
   state.reservations = await loadDoc('reservations', []);
   state.deviceStatus = await loadDoc('deviceStatus', {});
+
+  let safetyItems = await loadDoc('safetyItems', null);
+  if(!safetyItems){ safetyItems = DEFAULT_SAFETY_ITEMS; await saveDoc('safetyItems', safetyItems); }
+  state.safetyItems = safetyItems;
+  state.safetyInspections = await loadDoc('safetyInspections', []);
 }
 
 function syncResDeviceSelect(){
@@ -356,6 +480,8 @@ function subscribeAll(){
   subscribeDoc('usageLogs', (v)=>{ state.usageLogs=v; renderAdminUsage(); });
   subscribeDoc('reservations', (v)=>{ state.reservations=v; renderReservationTable(); renderBoard(); });
   subscribeDoc('deviceStatus', (v)=>{ state.deviceStatus=v; renderBoard(); renderUseGrid(); });
+  subscribeDoc('safetyItems', (v)=>{ state.safetyItems=v; renderSafetyItemsAdmin(); renderSafetyChecklistForm(currentSafetyValues); });
+  subscribeDoc('safetyInspections', (v)=>{ state.safetyInspections=v; });
 }
 
 function tickClock(){ document.getElementById('clock').textContent = nowTimeStr(); }
@@ -364,6 +490,13 @@ tickClock();
 
 document.querySelectorAll('.tab-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
+    if(btn.dataset.tab !== 'admin' && adminUnlocked){
+      adminUnlocked = false;
+      document.getElementById('admin-lock').style.display = 'flex';
+      document.getElementById('admin-content').style.display = 'none';
+      document.getElementById('admin-pw-input').value = '';
+      document.getElementById('admin-pw-msg').innerHTML = '';
+    }
     document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
     document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
     btn.classList.add('active');
@@ -378,7 +511,7 @@ function tryAdminLogin(){
     document.getElementById('admin-lock').style.display = 'none';
     document.getElementById('admin-content').style.display = 'block';
     document.getElementById('admin-pw-msg').innerHTML = '';
-    renderAdminMembers(); renderAdminUsage(); renderDeviceTable();
+    renderAdminMembers(); renderAdminUsage(); renderDeviceTable(); renderSafetyItemsAdmin();
   } else {
     document.getElementById('admin-pw-msg').innerHTML = '<div class="msg error">비밀번호가 올바르지 않습니다.</div>';
   }
@@ -720,12 +853,214 @@ document.getElementById('reset-logs-btn').addEventListener('click', async ()=>{
   renderBoard(); renderUseGrid(); renderReservationTable(); renderAdminUsage();
 });
 
+// ============================================================
+// 안전점검
+// ============================================================
+function renderSafetyChecklistForm(values={}){
+  const wrap = document.getElementById('safety-checklist');
+  if(!wrap) return;
+  let html = '';
+  let lastCategory = null;
+  state.safetyItems.forEach(item=>{
+    const cat = item.category || '기타';
+    if(cat !== lastCategory){
+      html += `<div class="category-header">${cat}</div>`;
+      lastCategory = cat;
+    }
+    const v = values[item.id] || {};
+    html += `<div class="checklist-row">
+      <div class="checklist-main">
+        <div class="checklist-label">${item.label}</div>
+        <div class="ox-toggle">
+          <button type="button" class="ox-btn o-btn ${v.value==='O'?'selected':''}" data-item="${item.id}" data-val="O">양호</button>
+          <button type="button" class="ox-btn x-btn ${v.value==='X'?'selected':''}" data-item="${item.id}" data-val="X">조치필요</button>
+        </div>
+      </div>
+      <input type="text" class="remark-input" data-remark="${item.id}" placeholder="비고 (조치사항 등, 선택사항)" value="${(v.remark||'').replace(/"/g,'&quot;')}">
+    </div>`;
+  });
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('.ox-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const itemId = btn.dataset.item;
+      const val = btn.dataset.val;
+      const cur = currentSafetyValues[itemId] || {};
+      const newVal = (cur.value === val) ? '' : val;
+      currentSafetyValues[itemId] = {...cur, value: newVal};
+      renderSafetyChecklistForm(currentSafetyValues);
+    });
+  });
+  wrap.querySelectorAll('.remark-input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const itemId = inp.dataset.remark;
+      const cur = currentSafetyValues[itemId] || {};
+      currentSafetyValues[itemId] = {...cur, remark: inp.value};
+    });
+  });
+}
+
+function loadSafetyFormForDate(){
+  const date = document.getElementById('safety-date').value;
+  const msgEl = document.getElementById('safety-load-msg');
+  if(!date){ msgEl.innerHTML=''; return; }
+  const record = state.safetyInspections.find(r=>r.date===date);
+  if(record){
+    document.getElementById('safety-inspector').value = record.inspector || '';
+    document.getElementById('safety-approver').value = record.approver || '';
+    document.getElementById('safety-note').value = record.note || '';
+    document.getElementById('safety-action').value = record.action || '';
+    currentSafetyValues = {};
+    (record.items||[]).forEach(it=>{ currentSafetyValues[it.id] = {value: it.value || '', remark: it.remark || ''}; });
+    msgEl.innerHTML = '<div class="msg info">이미 저장된 점검 기록을 불러왔습니다. 수정 후 저장하면 내용이 업데이트됩니다.</div>';
+  } else {
+    document.getElementById('safety-note').value = '';
+    document.getElementById('safety-action').value = '';
+    currentSafetyValues = {};
+    msgEl.innerHTML = '<div class="msg success">새로운 점검 기록입니다.</div>';
+  }
+  renderSafetyChecklistForm(currentSafetyValues);
+}
+document.getElementById('safety-date').addEventListener('change', loadSafetyFormForDate);
+
+document.getElementById('safety-save-btn').addEventListener('click', async ()=>{
+  const date = document.getElementById('safety-date').value;
+  const inspector = document.getElementById('safety-inspector').value.trim();
+  const approver = document.getElementById('safety-approver').value.trim();
+  const note = document.getElementById('safety-note').value.trim();
+  const action = document.getElementById('safety-action').value.trim();
+  const msgEl = document.getElementById('safety-save-msg');
+  if(!date){ msgEl.innerHTML = '<div class="msg error">점검일자를 선택해주세요.</div>'; return; }
+  if(!inspector){ msgEl.innerHTML = '<div class="msg error">점검자 이름을 입력해주세요.</div>'; return; }
+
+  const items = state.safetyItems.map(item=>{
+    const v = currentSafetyValues[item.id] || {};
+    return { id: item.id, label: item.label, category: item.category || '기타', value: v.value || '', remark: v.remark || '' };
+  });
+
+  const existingIdx = state.safetyInspections.findIndex(r=>r.date===date);
+  const record = {
+    date, inspector, approver, note, action, items,
+    updatedAt: new Date().toISOString(),
+  };
+  const list = [...state.safetyInspections];
+  let isUpdate = false;
+  if(existingIdx >= 0){ list[existingIdx] = {...list[existingIdx], ...record}; isUpdate = true; }
+  else { list.push({...record, createdAt: new Date().toISOString()}); }
+  state.safetyInspections = list;
+  await saveDoc('safetyInspections', state.safetyInspections);
+  msgEl.innerHTML = `<div class="msg success">${date} 점검 결과가 ${isUpdate ? '수정' : '저장'}되었습니다.</div>`;
+});
+
+document.getElementById('safety-item-add-btn').addEventListener('click', async ()=>{
+  const category = document.getElementById('safety-item-category-input').value.trim() || '기타';
+  const label = document.getElementById('safety-item-input').value.trim();
+  const msgEl = document.getElementById('safety-item-add-msg');
+  if(!label){ msgEl.innerHTML = '<div class="msg error">점검 항목을 입력해주세요.</div>'; return; }
+  const id = 'item_' + Date.now();
+  state.safetyItems = [...state.safetyItems, {id, category, label}];
+  await saveDoc('safetyItems', state.safetyItems);
+  document.getElementById('safety-item-input').value = '';
+  msgEl.innerHTML = `<div class="msg success">"${label}" 항목이 추가되었습니다.</div>`;
+  renderSafetyItemsAdmin();
+});
+
+document.getElementById('safety-item-reset-btn').addEventListener('click', async ()=>{
+  if(!confirm('현재 체크리스트 항목을 기본 표준 체크리스트로 전체 교체하시겠습니까? 기존에 저장된 점검 기록 자체는 삭제되지 않습니다.')) return;
+  state.safetyItems = DEFAULT_SAFETY_ITEMS.map(it=>({...it}));
+  await saveDoc('safetyItems', state.safetyItems);
+  renderSafetyItemsAdmin();
+  alert('기본 체크리스트로 교체되었습니다.');
+});
+
+function renderSafetyItemsAdmin(){
+  const body = document.getElementById('safety-item-table-body');
+  if(!body) return;
+  body.innerHTML = state.safetyItems.map(it=>`<tr><td>${it.category || '기타'}</td><td>${it.label}</td><td><button class="btn btn-outline" style="padding:6px 12px;font-size:12px;" data-remove-item="${it.id}">삭제</button></td></tr>`).join('');
+  body.querySelectorAll('[data-remove-item]').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      if(!confirm('이 점검 항목을 삭제하시겠습니까? 기존 점검 기록은 유지됩니다.')) return;
+      const id = el.dataset.removeItem;
+      state.safetyItems = state.safetyItems.filter(it=>it.id!==id);
+      await saveDoc('safetyItems', state.safetyItems);
+      renderSafetyItemsAdmin();
+    });
+  });
+}
+
+document.getElementById('safety-view-btn').addEventListener('click', renderSafetyView);
+function renderSafetyView(){
+  const date = document.getElementById('safety-view-date').value;
+  const resultEl = document.getElementById('safety-view-result');
+  if(!date){ resultEl.innerHTML = '<div class="msg error">조회할 날짜를 선택해주세요.</div>'; return; }
+  const record = state.safetyInspections.find(r=>r.date===date);
+  if(!record){ resultEl.innerHTML = '<div class="empty">해당 날짜에 저장된 점검 기록이 없습니다.</div>'; return; }
+  let itemsHtml = '';
+  let lastCategory = null;
+  (record.items||[]).forEach(it=>{
+    const cat = it.category || '기타';
+    if(cat !== lastCategory){ itemsHtml += `<div class="category-header">${cat}</div>`; lastCategory = cat; }
+    const markClass = it.value==='O' ? 'o' : (it.value==='X' ? 'x' : '');
+    const markText = it.value==='O' ? '양호' : (it.value==='X' ? '조치필요' : '-');
+    const remarkHtml = it.remark ? `<div class="remark-text">비고: ${it.remark}</div>` : '';
+    itemsHtml += `<div class="safety-view-row"><div class="safety-view-row-main"><span>${it.label}</span><span class="ox-mark ${markClass}">${markText}</span></div>${remarkHtml}</div>`;
+  });
+  resultEl.innerHTML = `<div class="print-area">
+    <div class="safety-view-box">
+      <h3>건강튼튼실 일일 안전점검 결과 — ${record.date}</h3>
+      <div class="safety-summary">
+        <span class="summary-pill">점검자: ${record.inspector || '-'}</span>
+        <span class="summary-pill">확인자: ${record.approver || '-'}</span>
+      </div>
+      <div style="margin-top:16px;">${itemsHtml}</div>
+      <div style="margin-top:16px;">
+        <h3>특이사항</h3>
+        <p>${record.note ? record.note.replace(/\n/g,'<br>') : '없음'}</p>
+        <h3>조치 결과</h3>
+        <p>${record.action ? record.action.replace(/\n/g,'<br>') : '없음'}</p>
+      </div>
+    </div>
+  </div>`;
+}
+document.getElementById('safety-print-btn').addEventListener('click', ()=>{
+  if(!document.querySelector('.print-area')){ alert('먼저 조회할 날짜를 선택하고 조회해주세요.'); return; }
+  window.print();
+});
+
+document.getElementById('safety-export-btn').addEventListener('click', ()=>{
+  if(state.safetyInspections.length===0){ alert('다운로드할 점검 기록이 없습니다.'); return; }
+  const labelSet = [];
+  state.safetyInspections.forEach(r=>{
+    (r.items||[]).forEach(it=>{ if(!labelSet.includes(it.label)) labelSet.push(it.label); });
+  });
+  const rows = [...state.safetyInspections].sort((a,b)=> a.date.localeCompare(b.date)).map(r=>{
+    const row = { '날짜': r.date, '점검자': r.inspector || '', '확인자': r.approver || '' };
+    labelSet.forEach(label=>{
+      const found = (r.items||[]).find(it=>it.label===label);
+      const rawVal = found ? (found.value || '') : '';
+      row[label] = rawVal==='O' ? '양호' : (rawVal==='X' ? '조치필요' : '');
+      row[label + ' 비고'] = found ? (found.remark || '') : '';
+    });
+    row['특이사항'] = r.note || '';
+    row['조치결과'] = r.action || '';
+    return row;
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '안전점검기록');
+  XLSX.writeFile(wb, `건강튼튼실_안전점검기록_${todayStr()}.xlsx`);
+});
+
 (async function boot(){
+  document.getElementById('safety-date').value = todayStr();
+  document.getElementById('safety-view-date').value = todayStr();
   if(CONFIG_IS_SET){
     await initData();
     subscribeAll();
   }
   renderBoard(); renderUseGrid(); renderReservationTable(); renderAdminMembers(); renderAdminUsage(); renderDeviceTable();
+  renderSafetyChecklistForm(currentSafetyValues);
+  renderSafetyItemsAdmin();
+  loadSafetyFormForDate();
   setInterval(()=>{ checkExpiry(); renderBoard(); renderUseGrid(); }, 1000);
 })();
 </script>
